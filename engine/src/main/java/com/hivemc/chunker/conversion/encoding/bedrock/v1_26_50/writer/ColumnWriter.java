@@ -4,13 +4,28 @@ import com.hivemc.chunker.conversion.encoding.base.Converter;
 import com.hivemc.chunker.conversion.encoding.bedrock.base.resolver.BedrockResolvers;
 import com.hivemc.chunker.conversion.encoding.bedrock.base.writer.BedrockChunkWriter;
 import com.hivemc.chunker.conversion.encoding.bedrock.base.writer.BedrockWorldWriter;
+import com.hivemc.chunker.conversion.encoding.bedrock.util.BedrockChunkMetaData;
+import com.hivemc.chunker.conversion.encoding.bedrock.util.LevelDBChunkType;
+import com.hivemc.chunker.conversion.encoding.bedrock.util.LevelDBKey;
 import com.hivemc.chunker.conversion.intermediate.column.ChunkerColumn;
 import com.hivemc.chunker.conversion.intermediate.world.Dimension;
 import org.iq80.leveldb.DB;
+import org.iq80.leveldb.WriteBatch;
 
 public class ColumnWriter extends com.hivemc.chunker.conversion.encoding.bedrock.v1_26_40.writer.ColumnWriter {
     public ColumnWriter(BedrockWorldWriter parent, Converter converter, BedrockResolvers resolvers, DB database, Dimension dimension) {
         super(parent, converter, resolvers, database, dimension);
+    }
+
+    @Override
+    protected void writeMetadata(ChunkerColumn chunkerColumn, WriteBatch writeBatch) throws Exception {
+        super.writeMetadata(chunkerColumn, writeBatch);
+
+        BedrockChunkMetaData chunkMetaData = BedrockChunkMetaData.getMetaForVersion(resolvers.dataVersion().getVersion());
+        if (chunkMetaData == null) return;
+
+        // Save MetaDataHash (0x3f)
+        writeBatch.put(LevelDBKey.key(dimension, chunkerColumn.getPosition(), LevelDBChunkType.METADATA_HASH), chunkMetaData.getHashBytes());
     }
 
     @Override

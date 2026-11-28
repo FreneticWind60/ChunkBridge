@@ -126,6 +126,18 @@ tasks.register<JavaExec>("blockEntityDump") {
     notCompatibleWithConfigurationCache("Ad-hoc verification task")
 }
 
+// Checks the LevelDB entries Bedrock 1.26.50+ needs (chunk metadata dictionary + a MetaDataHash per column). Without
+// them the game regenerates the converted chunks, which is indistinguishable from a broken conversion.
+// Usage: gradlew :engine:metadataCheck --args="<bedrockWorldDir>"
+tasks.register<JavaExec>("metadataCheck") {
+    group = "verification"
+    description = "Checks the chunk metadata dictionary and per-column hashes of a Bedrock world."
+    dependsOn(tasks.named("testClasses"))
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("com.frenetic.litechunk.engine.BedrockMetadataCheck")
+    notCompatibleWithConfigurationCache("Ad-hoc verification task")
+}
+
 // Dumps the actor (entity) records of a Bedrock world so entity conversion can be inspected without launching the
 // game. Usage: gradlew :engine:actorDump --args="<worldDir> [maxSamples]"
 tasks.register<JavaExec>("actorDump") {
