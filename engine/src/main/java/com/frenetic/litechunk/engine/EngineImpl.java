@@ -45,7 +45,7 @@ public final class EngineImpl implements ChunkerEngine {
     /**
      * Must match the Chunker tag the engine sources were copied from.
      */
-    public static final String ENGINE_VERSION = "1.21.0";
+    public static final String ENGINE_VERSION = "1.22.0";
 
     /**
      * Turn LevelDB's memory mapping off on Android.

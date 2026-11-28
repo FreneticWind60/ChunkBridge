@@ -36,7 +36,7 @@ ChunkBridge.convert(
 
 全部在设备本地完成。语言文件、方块映射和 Java 字体度量都已内置，转换过程不访问网络。
 
-引擎支持到所捆绑 Chunker 源码已知的最新版本（撰写时为 Java 26.3.0 / 基岩 1.26.60）。权威列表请调用
+引擎支持到所捆绑 Chunker 源码已知的最新版本（撰写时为 Java 26.4 / 基岩 1.26.70）。权威列表请调用
 `ChunkBridge.formats()`。
 
 ## SDK 不做什么
@@ -71,9 +71,9 @@ mavenLocal()
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.frenetic.chunkbridge:chunkbridge:1.0.2")
+    implementation("com.frenetic.chunkbridge:chunkbridge:1.0.3")
     // 会通过传递依赖引入，这里只是显式列出
-    // implementation("com.frenetic.chunkbridge:api:1.0.2")
+    // implementation("com.frenetic.chunkbridge:api:1.0.3")
 }
 ```
 
@@ -84,10 +84,10 @@ dependencies {
 
 | 产物 | 用途 |
 | --- | --- |
-| `chunkbridge-sdk-1.0.2-maven-repo.zip` | 本地 Maven 仓库（AAR + `api` JAR + POM + sources） |
-| `chunkbridge-1.0.2.aar` | 单 AAR 安装方式，见下一节 |
-| `api-1.0.2.jar` | 单 AAR 安装时必须一并加入 |
-| `chunkbridge-1.0.2-sources.jar`、`api-1.0.2-sources.jar` | 给 IDE 挂源码 |
+| `chunkbridge-sdk-1.0.3-maven-repo.zip` | 本地 Maven 仓库（AAR + `api` JAR + POM + sources） |
+| `chunkbridge-1.0.3.aar` | 单 AAR 安装方式，见下一节 |
+| `api-1.0.3.jar` | 单 AAR 安装时必须一并加入 |
+| `chunkbridge-1.0.3-sources.jar`、`api-1.0.3-sources.jar` | 给 IDE 挂源码 |
 
 ```kotlin
 // settings.gradle.kts
@@ -101,7 +101,7 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.frenetic.chunkbridge:chunkbridge:1.0.2")
+    implementation("com.frenetic.chunkbridge:chunkbridge:1.0.3")
 }
 ```
 
@@ -124,7 +124,7 @@ dependencies {
 ```kotlin
 dependencies {
     implementation(files("libs/library-release.aar"))
-    implementation(files("libs/api-1.0.2.jar"))   // com.frenetic.chunkbridge:api:1.0.2
+    implementation(files("libs/api-1.0.3.jar"))   // com.frenetic.chunkbridge:api:1.0.3
 }
 ```
 
@@ -151,7 +151,7 @@ includeBuild("chunkbridge") {
 ```kotlin
 // app/build.gradle.kts —— 版本号会被忽略，复合构建里的工程优先
 dependencies {
-    implementation("com.frenetic.chunkbridge:chunkbridge:1.0.2")
+    implementation("com.frenetic.chunkbridge:chunkbridge:1.0.3")
 }
 ```
 
@@ -374,4 +374,5 @@ MIT。转换引擎为 Chunker（MIT，Hive Games）；压缩包解压使用 Arca
 
 - [docs/INTEGRATION.md](docs/INTEGRATION.md) —— 集成细节、线程模型、存储布局、失败模式。
 - [docs/android-api-compat.md](docs/android-api-compat.md) —— 引擎在 API 27 上必须避开的 Java 9+ API。
+- [docs/armor-stand-poses.md](docs/armor-stand-poses.md) —— 两个版本的盔甲架姿势如何互相映射，含完整姿势表；按「可被其它转换器照搬」写的。
 - [VERSION.zh-CN.md](VERSION.zh-CN.md) —— 版本说明、验证矩阵与已知限制。

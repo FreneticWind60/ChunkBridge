@@ -2,6 +2,40 @@
 
 **English** | [简体中文](VERSION.zh-CN.md)
 
+## 1.0.3
+
+The engine inside the SDK moves from Chunker 1.21.0 to 1.22.0, which brings Java 26.4 and Bedrock 1.26.70.
+
+### What changed
+
+- Bedrock 1.26.50 and newer get the chunk metadata the game writes next to every column
+  (`LevelChunkMetaDataDictionary` in the level plus a `MetaDataHash` per column). Without it those versions read the
+  converted chunks as stale and re-generate or discard them, so a world could arrive looking half empty.
+- Bedrock columns are only read when they carry a version key, which stops half-written columns from turning into empty
+  chunks on the way back.
+- Skulls from saves older than 1.12 keep their `Owner` texture instead of falling back to a plain head.
+- Java 26.4 stores biomes per block rather than in 4×4×4 cells. The writer now emits the new `noise_biomes` palette
+  plus the per-block `biomes` palette, and the reader accepts both; targeting an older Java version still writes the
+  4×4×4 grid.
+- Bedrock 1.26.70 is a target and source: brittle ice, the calcite and packed ice brick families, snow bricks, the
+  chiseled variants, `MUSIC_DISC_FLURRY`, `ICE_BALL`, the `FREEZING` effect and potion, the jukebox `playlist_mode`
+  and the new note block instruments.
+- The frostbite and the ice ball convert. Frostbite is the cold zombie at 24 health with its mode switcher properties;
+  the ice ball is a projectile the game owns, so its actor carries only the identifier.
+- The engine payload reports `1.22.0`.
+
+### Verification
+
+`:engine:smokeTest` (including the entity table checks for both new entities), `:engine:poseSmoke`,
+`:engine:reverseSmoke`, `:engine:levelTest` on a Java and a Bedrock world, `:library:testDebugUnitTest`, and
+`:engine:engineDex` for the Android payload.
+
+### Still limited
+
+- Per-block Java biomes are downsampled to Bedrock's 4×4×4 cells, because that is what the Bedrock format stores.
+- The 1.22.0 block, item and entity tables come from the 1.26.70.26 behaviour pack; the frostbite and ice ball rows are
+  the only entries written by hand rather than generated.
+
 ## 1.0.2
 
 Two conversion gaps, both on the world-details side rather than the block data.
