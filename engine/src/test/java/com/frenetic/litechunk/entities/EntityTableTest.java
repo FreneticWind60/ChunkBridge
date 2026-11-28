@@ -497,6 +497,28 @@ public final class EntityTableTest {
         require("black shulker", decode(shulker).getListValues("definitions", StringTag.class),
                 "minecraft:shulker_black");
         requireValue("black shulker variant", shulker, "Variant", 0);
+
+        // 1.26.70 added two entities and both rows are the only ones in this table written by hand, so pin them. The
+        // frostbite is the cold zombie but the pack gives it 24 health rather than the zombie's 20, and it carries two
+        // entity properties (the ranged/melee switcher) - both would be silently wrong if the row were dropped.
+        CompoundTag frostbite = actor(entity("minecraft:frostbite"));
+        require("frostbite", decode(frostbite).getListValues("definitions", StringTag.class), "minecraft:frostbite");
+        CompoundTag frostbiteProperties = frostbite.getCompound("properties", null);
+        if (frostbiteProperties == null
+                || !frostbiteProperties.contains("minecraft:is_mode_switcher_enabled")
+                || !frostbiteProperties.contains("minecraft:is_ranged_mode")) {
+            throw new IllegalStateException("frostbite should carry the mode switcher properties: " + frostbite);
+        }
+        ListTag<CompoundTag, Map<String, Tag<?>>> frostbiteAttributes = frostbite.getList("Attributes", CompoundTag.class, null);
+        CompoundTag frostbiteHealth = frostbiteAttributes == null || frostbiteAttributes.size() == 0 ? null : frostbiteAttributes.get(0);
+        if (frostbiteHealth == null || Math.abs(frostbiteHealth.getFloat("Base", 0F) - 24F) > 1e-4) {
+            throw new IllegalStateException("frostbite should come back with the pack's 24 health: " + frostbite);
+        }
+
+        // The ice ball is a projectile the game owns: the row is empty, it only makes the leading identifier group
+        // legal, so an actor carrying `+minecraft:ice_ball` spawns instead of being rejected.
+        CompoundTag iceBall = actor(entity("minecraft:ice_ball"));
+        require("ice ball", decode(iceBall).getListValues("definitions", StringTag.class), "minecraft:ice_ball");
     }
 
     /**

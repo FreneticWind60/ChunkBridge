@@ -212,6 +212,10 @@ final class EntityGroupTable {
         row("minecraft:fishing_hook", "", "", "loot_jungle", "");
         row("minecraft:fox", "", "", "defending_fox,docile_fox,fox_adult,fox_ambient_defending_target,fox_ambient_night,fox_ambient_normal,fox_ambient_sleep,fox_arctic,fox_baby,fox_day,fox_night,fox_red,fox_thunderstorm,fox_with_item,trusting_fox", "");
         row("minecraft:frog", "", "", "cold_frog,pregnant,temperate_frog,warm_frog", "");
+        // 1.26.70 - the cold zombie. Added by hand from the 1.26.70.26 APK's behaviour pack (see the note at the end
+        // of this block); the entity has no `spawn_adult`/`spawn_baby` sub events, only `as_adult`/`as_baby`, so like
+        // every other entity in that shape it carries no age groups and the game rolls the age itself.
+        row("minecraft:frostbite", "", "", "adult_frostbite,can_break_doors,convert_to_baby_zombie,convert_to_zombie,frostbite_baby,frostbite_baby_jockey,look_to_start_transformations,melee_mode,mode_switcher,ranged_equipment,ranged_mode,ranged_mode_easy,ranged_mode_hard,ranged_mode_normal,start_zombie_transformation", "minecraft:is_mode_switcher_enabled|bool|False;minecraft:is_ranged_mode|bool|False");
         row("minecraft:ghast", "", "", "", "");
         row("minecraft:glow_squid", "", "", "squid_adult,squid_baby", "");
         row("minecraft:goat", "", "", "attack_cooldown,goat_adult,goat_baby,goat_default,goat_screamer,interact_default,interact_screamer,ram_default,ram_screamer", "");
@@ -221,6 +225,9 @@ final class EntityGroupTable {
         row("minecraft:hopper_minecart", "", "", "hopper_active,hopper_inactive", "");
         row("minecraft:horse", "horse_adult,horse_wild", "", "base_black,base_brown,base_chestnut,base_creamy,base_darkbrown,base_gray,base_white,horse_baby,horse_saddled,horse_tamed,markings_black_dots,markings_none,markings_white_details,markings_white_dots,markings_white_fields", "");
         row("minecraft:husk", "", "", "can_break_doors,convert_to_baby_zombie,convert_to_zombie,look_to_start_transformations,not_on_camel_husk,on_camel_husk,start_zombie_transformation,zombie_husk_adult,zombie_husk_baby,zombie_husk_jockey,zombie_husk_rider", "minecraft:is_riding_camel_husk|bool|False");
+        // 1.26.70 - the thrown ice ball. The pack gives it no component groups and no health: it is a projectile the
+        // game owns, like the snowball, so the row exists only to make the leading `+minecraft:ice_ball` group legal.
+        row("minecraft:ice_ball", "", "", "", "");
         row("minecraft:iron_golem", "", "", "player_created,village_created", "");
         row("minecraft:lightning_bolt", "", "", "", "");
         row("minecraft:lingering_potion", "", "", "", "");
@@ -576,6 +583,7 @@ final class EntityGroupTable {
         health("minecraft:evocation_illager", 24);
         health("minecraft:fox", 10);
         health("minecraft:frog", 10);
+        health("minecraft:frostbite", 24);
         health("minecraft:ghast", 10);
         health("minecraft:glow_squid", 10);
         health("minecraft:goat", 10);
