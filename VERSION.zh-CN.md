@@ -2,6 +2,30 @@
 
 [English](VERSION.md) | **简体中文**
 
+## 1.0.4
+
+Java 存档转成基岩版后，村民保住职业、交易与年龄；转回 Java 时职业也原样回来。
+
+### 变化
+
+- 村民的组件组按裸名写入（`farmer`、`librarian`、`nitwit`、`adult`、`baby`）。基岩版不认带 `minecraft:`
+  前缀的组，所以之前的村民一律无业。
+- 除了组，还写 `Variant`（职业）与 `MarkVariant`（群系）：命令、刷怪蛋与游戏里的旧逻辑看的是数字，不是组。
+- 年龄组显式写入（`+adult -baby` 或 `+baby -adult`）。村民没有年龄字段，少写一组就整批变成幼年。
+- 反方向只认正向组（定义里的 `-baby` 不再被当成「是幼年」），组缺失时用 `Variant` / `MarkVariant` 兜底。
+- 僵尸村民同样处理，它的组也是裸名。
+
+### 验证
+
+`:engine:smokeTest`（含新增的村民断言）、`:engine:poseSmoke`、`:engine:reverseSmoke`、`:library:testDebugUnitTest`，
+以及一个有 2 个傻子、23 个无业村民的 Java 世界往返：基岩侧得到 `Variant:14` + `+nitwit`、`Variant:0` +
+`+unskilled`、一个幼年；转回 Java 后 `minecraft:nitwit` / `minecraft:none` 与原幼年年龄都还原了。
+
+### 仍然受限
+
+- 基岩版存 14 种职业，Java 的每种职业都有对应项，但映射按名字走，模组职业会退化成 `unskilled`。
+- 群系标签（`MarkVariant`）只写原版七种村民类型，其它一律按平原处理。
+
 ## 1.0.3
 
 SDK 里的引擎从 Chunker 1.21.0 升到 1.22.0，带来 Java 26.4 与基岩版 1.26.70。

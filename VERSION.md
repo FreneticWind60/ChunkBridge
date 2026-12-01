@@ -2,6 +2,36 @@
 
 **English** | [简体中文](VERSION.zh-CN.md)
 
+## 1.0.4
+
+Villagers keep their profession, their trades and their age when a Java world becomes a Bedrock one, and come back
+with the same profession on the return trip.
+
+### What changed
+
+- Villager component groups are written with their bare names (`farmer`, `librarian`, `nitwit`, `adult`, `baby`).
+  Bedrock ignores a group that carries the `minecraft:` prefix, which left every villager unemployed.
+- `Variant` (profession) and `MarkVariant` (biome) are written alongside the groups, because commands, spawn eggs and
+  the game's own older logic read the numbers rather than the groups.
+- The age group is written explicitly (`+adult -baby` or `+baby -adult`); villagers have no age field, so a missing
+  group made every one of them a baby.
+- The reverse direction reads only positive groups (a definition of `-baby` no longer counts as "is a baby") and falls
+  back to `Variant` / `MarkVariant` when the groups are missing.
+- Zombie villagers get the same treatment, since their groups are bare names too.
+
+### Verification
+
+`:engine:smokeTest` (includes the new villager cases), `:engine:poseSmoke`, `:engine:reverseSmoke`,
+`:library:testDebugUnitTest`, and a round trip of a Java world with two nitwits and twenty-three unemployed villagers:
+the Bedrock side came out as `Variant:14` + `+nitwit`, `Variant:0` + `+unskilled`, one baby, and the return trip
+restored `minecraft:nitwit` / `minecraft:none` plus the `Age` of that one baby.
+
+### Still limited
+
+- Bedrock stores fourteen professions; every Java profession has a Bedrock counterpart, but the mapping is by name and
+  a modded profession falls back to `unskilled`.
+- The biome label (`MarkVariant`) is written only for the seven vanilla villager types; anything else stays plains.
+
 ## 1.0.3
 
 The engine inside the SDK moves from Chunker 1.21.0 to 1.22.0, which brings Java 26.4 and Bedrock 1.26.70.
