@@ -391,6 +391,23 @@ final class EntityVariants {
     }
 
     /**
+     * Add a {@code -<group>} entry, which the game reads as "remove this group".
+     * <p>
+     * Bedrock's adult mobs do not merely lack the baby group, they explicitly carry {@code -baby}: an actor whose
+     * definitions never mention the group keeps whatever default the pack gives it, and for the villagers that
+     * default is the child form. Writing only {@code +adult} therefore still produced children.
+     *
+     * @param definitions the definition list being built, modified in place.
+     * @param group       the group name as the pack spells it, e.g. {@code baby}.
+     */
+    static void addRawNegative(List<String> definitions, String group) {
+        String entry = "-" + group;
+        if (!definitions.contains(entry)) {
+            definitions.add(entry);
+        }
+    }
+
+    /**
      * Add {@code +minecraft:<group>} unless the pack does not define it or it is already there.
      */
     static void addGroup(List<String> definitions, String identifier, String group) {

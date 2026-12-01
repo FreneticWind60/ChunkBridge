@@ -39,6 +39,16 @@ final class EntityStates {
             "minecraft:pig", "minecraft:horse", "minecraft:donkey", "minecraft:mule",
             "minecraft:camel", "minecraft:strider", "minecraft:skeleton_horse", "minecraft:zombie_horse");
 
+    /**
+     * Villagers whose component groups the behaviour pack spells without a namespace.
+     * <p>
+     * These are the only entity types where that is the case for the groups that matter here; every other mob names
+     * its groups {@code minecraft:<group>}. Writing the namespaced form for a villager silently does nothing.
+     */
+    private static final Set<String> BARE_GROUP_VILLAGERS = Set.of(
+            "minecraft:villager", "minecraft:villager_v2",
+            "minecraft:zombie_villager", "minecraft:zombie_villager_v2");
+
     private EntityStates() {
     }
 
@@ -144,15 +154,59 @@ final class EntityStates {
         if (data == null) {
             return;
         }
+
+        // The behaviour pack is not consistent about namespacing: sheep and cows name their groups
+        // `minecraft:sheep_brown`, but the four villager types name theirs bare (`farmer`, `adult`, `-baby`). A
+        // namespaced entry that the pack does not define resolves to nothing, which is exactly what made every
+        // converted villager jobless - and a jobless villager falls back to the default profession, so the nitwit
+        // came back as an ordinary villager that then claimed the nearest workstation.
+        boolean bare = BARE_GROUP_VILLAGERS.contains(identifier);
+
         String profession = bare(data.getString("profession", null));
-        if (profession != null && !profession.isEmpty() && !"none".equals(profession)) {
+        if (profession == null || profession.isEmpty() || "none".equals(profession)) {
+            // `unskilled` is the pack's own name for the jobless villager; without it the game keeps whatever
+            // profession the entity defaulted to.
+            profession = "unskilled";
+        }
+        if (bare) {
+            addVillagerGroup(definitions, identifier, profession);
+            // The integer is a second, independent channel: commands, spawn eggs and the trading UI read it, and a
+            // real save always carries both. Nitwit is 14 here, which is what keeps the green robe.
+            EntityGroupTable.VariantValue professionValue = EntityGroupTable.variant(identifier, profession);
+            if (professionValue != null) {
+                actor.put(professionValue.actorKey(), professionValue.value());
+            }
+        } else {
             EntityVariants.addGroup(definitions, identifier, profession);
         }
 
         // The biome variant is a group of its own, but plains is the default and the pack has no group for it.
         String type = bare(data.getString("type", null));
         if (type != null && !type.isEmpty() && !"plains".equals(type)) {
-            EntityVariants.addGroup(definitions, identifier, type + "_villager");
+            String biomeGroup = type + "_villager";
+            if (bare) {
+                addVillagerGroup(definitions, identifier, biomeGroup);
+                EntityGroupTable.VariantValue biomeValue = EntityGroupTable.variant(identifier, biomeGroup);
+                if (biomeValue != null) {
+                    actor.put(biomeValue.actorKey(), biomeValue.value());
+                }
+            } else {
+                EntityVariants.addGroup(definitions, identifier, biomeGroup);
+            }
+        }
+
+        if (bare) {
+            // Age is a group pair on Bedrock, not a flag: `+adult -baby` for a grown villager, `+baby -adult` for a
+            // child. Without it the entity keeps the pack default, which is the child form, so every converted adult
+            // arrived as a baby and lost the ability to work.
+            boolean baby = intValue(entity, "IsBaby", 0) != 0 || intValue(entity, "Age", 0) < 0;
+            if (baby) {
+                EntityVariants.addRawGroup(definitions, "baby");
+                EntityVariants.addRawNegative(definitions, "adult");
+            } else {
+                EntityVariants.addRawGroup(definitions, "adult");
+                EntityVariants.addRawNegative(definitions, "baby");
+            }
         }
 
         // Bedrock keeps the level as a zero based tier (0 = novice) and a separate experience counter; Java stores the
@@ -164,6 +218,21 @@ final class EntityStates {
         if (experience > 0) {
             actor.put("TradeExperience", experience);
         }
+    }
+
+    /**
+     * Add a component group the pack spells without a namespace, but only when the pack defines it for this entity.
+     *
+     * @param definitions the definition list being built, modified in place.
+     * @param identifier  the Bedrock identifier, e.g. {@code minecraft:villager_v2}.
+     * @param group       the bare group name, e.g. {@code farmer}.
+     */
+    private static void addVillagerGroup(List<String> definitions, String identifier, String group) {
+        EntityGroupTable.Row row = EntityGroupTable.of(identifier);
+        if (row == null || !row.hasGroup(group)) {
+            return;
+        }
+        EntityVariants.addRawGroup(definitions, group);
     }
 
     // ---------------------------------------------------------------------------------------------

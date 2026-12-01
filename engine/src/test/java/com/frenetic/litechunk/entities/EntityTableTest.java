@@ -72,6 +72,7 @@ public final class EntityTableTest {
         requireSkipped("falling block without resolvers", "minecraft:falling_block");
 
         variants();
+        villagers();
         colours();
         boats();
         equipmentSlots();
@@ -80,6 +81,104 @@ public final class EntityTableTest {
         links();
 
         System.out.println("entity table: OK");
+    }
+
+    /**
+     * Villagers: the job, the biome and the age are all component groups, and this is the one entity type whose groups
+     * the behaviour pack spells without a namespace.
+     * <p>
+     * Every converted villager used to arrive jobless, which the game resolves by falling back to the default
+     * profession - so a nitwit turned into an ordinary villager that then claimed the nearest workstation. Three
+     * things were missing at once: the groups were written as {@code +minecraft:farmer} (the pack defines
+     * {@code farmer}, so the entry resolved to nothing), the {@code Variant} integer was never written, and no age
+     * pair was written at all, so the entity kept the pack's default child form.
+     */
+    private static void villagers() throws Exception {
+        CompoundTag librarianActor = villager("minecraft:librarian", "minecraft:plains", 1);
+        List<String> librarianDefinitions = librarianActor.getListValues("definitions", StringTag.class, null);
+        require("librarian bare group", librarianDefinitions, "librarian");
+        require("librarian adult group", librarianDefinitions, "adult");
+        require("librarian negative baby", librarianDefinitions.contains("-baby"),
+                "expected -baby, got " + librarianDefinitions);
+        requireValue("librarian variant", librarianActor, "Variant", 5);
+
+        // The nitwit is the one that shows the bug most clearly: its whole identity is the green robe.
+        CompoundTag nitwitActor = villager("minecraft:nitwit", "minecraft:plains", 1);
+        require("nitwit group", nitwitActor.getListValues("definitions", StringTag.class, null), "nitwit");
+        requireValue("nitwit variant", nitwitActor, "Variant", 14);
+
+        // A jobless villager is `unskilled` on Bedrock, not an absent group.
+        CompoundTag joblessActor = villager("minecraft:none", "minecraft:plains", 1);
+        require("unskilled group", joblessActor.getListValues("definitions", StringTag.class, null), "unskilled");
+        requireValue("unskilled variant", joblessActor, "Variant", 0);
+
+        // The biome is a group and a MarkVariant; plains has neither.
+        CompoundTag desertActor = villager("minecraft:farmer", "minecraft:desert", 1);
+        require("desert group", desertActor.getListValues("definitions", StringTag.class, null), "desert_villager");
+        requireValue("desert mark", desertActor, "MarkVariant", 1);
+        CompoundTag plainsActor = villager("minecraft:farmer", "minecraft:plains", 1);
+        if (plainsActor.contains("MarkVariant")) {
+            throw new IllegalStateException("plains villager wrote a MarkVariant: " + plainsActor.get("MarkVariant"));
+        }
+
+        // A child is the opposite pair. `-adult` matters as much as `+baby`: without it the pack default applies.
+        CompoundTag childActor = villager("minecraft:farmer", "minecraft:plains", -24000);
+        List<String> childDefinitions = childActor.getListValues("definitions", StringTag.class, null);
+        require("child baby group", childDefinitions, "baby");
+        require("child negative adult", childDefinitions.contains("-adult"),
+                "expected -adult, got " + childDefinitions);
+
+        // And back again: the bare groups have to be understood by the reverse pass, and `-baby` must not read as
+        // "this villager is a baby" - that is what made every grown villager come back a child.
+        CompoundTag back = new CompoundTag(4);
+        back.put("identifier", "minecraft:villager_v2");
+        back.put("definitions", ListTag.fromValues(TagType.STRING, List.of(
+                "+minecraft:villager_v2", "+nitwit", "+adult", "-baby")));
+        back.put("Variant", 14);
+        CompoundTag java = new CompoundTag(4);
+        JavaEntityStates.apply(java, back, "minecraft:villager_v2",
+                new com.hivemc.chunker.conversion.encoding.base.Version(26, 4, 0), null, null);
+        CompoundTag data = java.getCompound("VillagerData", null);
+        if (data == null || !"minecraft:nitwit".equals(data.getString("profession", null))) {
+            throw new IllegalStateException("reverse villager lost its profession: " + java);
+        }
+        if (java.contains("IsBaby") || java.getInt("Age", 0) < 0) {
+            throw new IllegalStateException("an adult villager came back as a baby: " + java);
+        }
+
+        // A baby in a real save carries +baby; that one has to survive the trip back.
+        CompoundTag baby = new CompoundTag(4);
+        baby.put("identifier", "minecraft:villager_v2");
+        baby.put("definitions", ListTag.fromValues(TagType.STRING, List.of(
+                "+minecraft:villager_v2", "+farmer", "+baby", "-adult")));
+        CompoundTag babyJava = new CompoundTag(4);
+        JavaEntityStates.apply(babyJava, baby, "minecraft:villager_v2",
+                new com.hivemc.chunker.conversion.encoding.base.Version(26, 4, 0), null, null);
+        if (babyJava.getInt("Age", 0) >= 0) {
+            throw new IllegalStateException("a baby villager came back as an adult: " + babyJava);
+        }
+    }
+
+    /**
+     * Build a Java villager with the given job, biome and age and turn it into an actor.
+     *
+     * @param profession the namespaced profession, e.g. {@code minecraft:librarian}.
+     * @param biome      the namespaced biome, e.g. {@code minecraft:desert}.
+     * @param age        the Java {@code Age}, negative for a child.
+     * @return the actor tag.
+     */
+    private static CompoundTag villager(String profession, String biome, int age) {
+        CompoundTag entity = entity("minecraft:villager");
+        CompoundTag data = new CompoundTag(3);
+        data.put("profession", profession);
+        data.put("type", biome);
+        data.put("level", 1);
+        entity.put("VillagerData", data);
+        entity.put("Age", age);
+        if (age < 0) {
+            entity.put("IsBaby", (byte) 1);
+        }
+        return actor(entity);
     }
 
     /**

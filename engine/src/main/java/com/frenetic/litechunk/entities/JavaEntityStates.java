@@ -49,6 +49,20 @@ final class JavaEntityStates {
     private static final Set<String> BIOMES = Set.of(
             "desert", "jungle", "plains", "savanna", "snow", "swamp", "taiga");
 
+    /**
+     * Bedrock's {@code Variant} for {@code villager_v2}, indexed by the integer. Slot 0 is the jobless villager, which
+     * the behaviour pack calls {@code unskilled} and Java spells {@code none}.
+     */
+    private static final String[] VILLAGER_VARIANTS_BY_ID = {
+            "none", "farmer", "fisherman", "shepherd", "fletcher", "librarian", "cartographer", "cleric",
+            "armorer", "weaponsmith", "toolsmith", "butcher", "leatherworker", "mason", "nitwit"
+    };
+
+    /** Bedrock's {@code MarkVariant} for the villager biomes; slot 0 (plains) has no group and is left out. */
+    private static final String[] VILLAGER_BIOMES_BY_MARK = {
+            "plains", "desert", "jungle", "savanna", "snow", "swamp", "taiga"
+    };
+
     private static final String VILLAGER_SUFFIX = "_villager";
 
     private JavaEntityStates() {
@@ -149,13 +163,19 @@ final class JavaEntityStates {
         List<String> definitions = actor.getListValues("definitions", StringTag.class, null);
         String profession = null;
         String biome = null;
+        // Bedrock marks a child villager with the group pair `+baby -adult`; the adult carries `+adult -baby`. Only a
+        // positive entry counts - an adult's `-baby` mentions the same word and used to make every grown villager
+        // come back as a baby.
+        boolean baby = false;
         if (definitions != null) {
             for (String definition : definitions) {
                 String name = bare(componentGroup(definition));
                 if (name == null) {
                     continue;
                 }
-                if (PROFESSIONS.contains(name)) {
+                if ("baby".equals(name)) {
+                    baby = true;
+                } else if (PROFESSIONS.contains(name)) {
                     profession = name;
                 } else if (name.endsWith(VILLAGER_SUFFIX)) {
                     String candidate = name.substring(0, name.length() - VILLAGER_SUFFIX.length());
@@ -166,9 +186,30 @@ final class JavaEntityStates {
             }
         }
 
+        // Real saves from before the definitions carried the job used the integer alone, and an actor can lose its
+        // groups while keeping it. The numbering is only known to match Java for the `_v2` types: the pre-v2
+        // villager ordered its variants differently, so guessing there would invent the wrong job.
+        if (profession == null && "minecraft:villager_v2".equals(actor.getString("identifier", ""))) {
+            int variant = intValue(actor, "Variant", -1);
+            if (variant >= 0 && variant < VILLAGER_VARIANTS_BY_ID.length) {
+                profession = VILLAGER_VARIANTS_BY_ID[variant];
+            }
+        }
+        if (biome == null && "minecraft:villager_v2".equals(actor.getString("identifier", ""))) {
+            int mark = intValue(actor, "MarkVariant", -1);
+            if (mark > 0 && mark < VILLAGER_BIOMES_BY_MARK.length) {
+                biome = VILLAGER_BIOMES_BY_MARK[mark];
+            }
+        }
+
         boolean tiered = actor.contains("TradeTier");
         if (profession == null && biome == null && !tiered) {
             return;
+        }
+
+        if (baby) {
+            javaEntity.put("IsBaby", (byte) 1);
+            javaEntity.put("Age", -24000);
         }
 
         CompoundTag data = new CompoundTag(3);
