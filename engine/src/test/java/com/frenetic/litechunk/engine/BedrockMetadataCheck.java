@@ -28,7 +28,10 @@ import java.util.Map;
  * exactly like "the conversion worked but the world is empty". Since 1.26.60 the hash of the dictionary itself is
  * part of the contract, so a dictionary written with the wrong contents fails the same way.
  * <p>
- * Usage: BedrockMetadataCheck &lt;bedrockWorldDir&gt;
+ * Usage: BedrockMetadataCheck &lt;bedrockWorldDir&gt; [expectedMetadataVersion [expectedBlendingVersion]]
+ * <p>
+ * The optional versions make the check also pin the numeric values which changed in Chunker 1.22.1
+ * (1.26.60 metadata 6 / blending 11, 1.26.70 metadata 8 / blending 12).
  */
 public final class BedrockMetadataCheck {
 
@@ -37,9 +40,11 @@ public final class BedrockMetadataCheck {
 
     public static void main(String[] args) throws Exception {
         if (args.length < 1) {
-            System.err.println("usage: BedrockMetadataCheck <bedrockWorldDir>");
+            System.err.println("usage: BedrockMetadataCheck <bedrockWorldDir> [expectedMetadataVersion [expectedBlendingVersion]]");
             System.exit(2);
         }
+        int expectedMetadata = args.length > 1 ? Integer.parseInt(args[1]) : -1;
+        int expectedBlending = args.length > 2 ? Integer.parseInt(args[2]) : -1;
 
         String world = args[0];
         File directory = new File(world, "db");
@@ -58,6 +63,8 @@ public final class BedrockMetadataCheck {
         // without its trailing type byte instead of by counting version entries.
         Map<String, Boolean> columns = new LinkedHashMap<>();
         int mismatched = 0;
+        int blendingEntries = 0;
+        int badBlending = 0;
         long expected = 0L;
         int dictionaryBytes = 0;
 
@@ -78,6 +85,11 @@ public final class BedrockMetadataCheck {
                 System.out.println("dictionary entry = " + entry);
                 require(entry.contains("NeighborAwareBlockUpgradeVersion"),
                         "dictionary entry is missing NeighborAwareBlockUpgradeVersion");
+                int metadataVersion = entry.getInt("NeighborAwareBlockUpgradeVersion");
+                if (expectedMetadata >= 0) {
+                    require(metadataVersion == expectedMetadata, "expected NeighborAwareBlockUpgradeVersion "
+                            + expectedMetadata + " but found " + metadataVersion);
+                }
                 require(entry.contains("SkullFlatteningPerformed"),
                         "dictionary entry is missing SkullFlatteningPerformed");
             }
@@ -105,6 +117,13 @@ public final class BedrockMetadataCheck {
                         if (!Arrays.equals(expectedBytes, entry.getValue())) {
                             mismatched++;
                         }
+                    } else if (columnShaped && type == LevelDBChunkType.BLENDING_DATA.getId()) {
+                        blendingEntries++;
+                        byte[] value = entry.getValue();
+                        if (value == null || value.length != 2 || value[0] != 0
+                                || (expectedBlending >= 0 && value[1] != expectedBlending)) {
+                            badBlending++;
+                        }
                     }
                 }
             }
@@ -129,6 +148,13 @@ public final class BedrockMetadataCheck {
         require(hashedColumns == columns.size(),
                 "only " + hashedColumns + " of " + columns.size() + " columns carry a metadata hash");
         require(mismatched == 0, mismatched + " column(s) carry a hash which does not match the dictionary");
+        System.out.println("columns with blending data = " + blendingEntries);
+        require(blendingEntries > 0, "no column carries a BlendingData entry");
+        if (expectedBlending >= 0) {
+            require(blendingEntries == columns.size(),
+                    "only " + blendingEntries + " of " + columns.size() + " columns carry blending data");
+            require(badBlending == 0, badBlending + " column(s) do not carry blending version " + expectedBlending);
+        }
 
         System.out.println("RESULT: ALL CHECKS PASSED");
     }
