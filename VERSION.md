@@ -2,6 +2,25 @@
 
 **English** | [简体中文](VERSION.zh-CN.md)
 
+## 1.0.5
+
+The bundled engine moves from Chunker 1.22.0 to 1.22.1. Converting a Java world to Bedrock 1.26.60 or 1.26.70 now
+writes the chunk metadata and blending versions those clients expect.
+
+### What changed
+
+- Bedrock 1.26.70 targets write metadata version 8 instead of falling back to the 1.26.60 value (6).
+- The blending data version is 11 for 1.26.60 and 12 for 1.26.70, up from 10 for both.
+- Block, entity and item mappings, the supported format list and the SDK API are unchanged. The Build 3 performance
+  tuning is retained.
+
+### Verification
+
+- A Java 26.3 fixture converted with `:engine:engineCli` to Bedrock 1.26.50, 1.26.60 and 1.26.70 produced metadata
+  versions 4, 6 and 8, and blending versions 10, 11 and 12 respectively. All 1,830 columns in each output passed the
+  dictionary hash and blending checks in `:engine:metadataCheck`.
+- `:engine:smokeTest`, `:engine:reverseSmoke`, `:engine:poseSmoke`, and the SDK unit tests passed.
+
 ## 1.0.4
 
 Villagers keep their profession, their trades and their age when a Java world becomes a Bedrock one, and come back
