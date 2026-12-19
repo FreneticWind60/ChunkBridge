@@ -5,7 +5,8 @@
 ## 1.0.5
 
 The bundled engine moves from Chunker 1.22.0 to 1.22.1. Converting a Java world to Bedrock 1.26.60 or 1.26.70 now
-writes the chunk metadata and blending versions those clients expect.
+writes the chunk metadata and blending versions those clients expect. The SDK also gains offline inspection,
+decryption and encryption of ordinary mainland-China Bedrock world archives (`ChineseArchive`).
 
 ### What changed
 
@@ -13,6 +14,17 @@ writes the chunk metadata and blending versions those clients expect.
 - The blending data version is 11 for 1.26.60 and 12 for 1.26.70, up from 10 for both.
 - Block, entity and item mappings, the supported format list and the SDK API are unchanged. The Build 3 performance
   tuning is retained.
+- `ChineseArchive.inspect(File)` classifies a ZIP as an ordinary archive, ordinary China XOR (`0x80`), unsupported
+  secondary encryption (`0x90`), mixed, damaged or not a Bedrock archive. It does not modify the source.
+- `ChineseArchive.decrypt` / `encrypt` write a separate ZIP and stream file data. With no manual key, encryption uses
+  the ordinary default key. Automatic decryption tries that default first (validating the `.ldb` footer), then
+  derives a key from `CURRENT` and the `MANIFEST` name, accepting it only after the same check. A non-blank
+  hexadecimal key is used as a manual override; short keys follow the upstream last-eight-bytes / zero-padding rule.
+  `decryptWorldInPlace` / `encryptWorldInPlace` serve extracted world directories for the host app's conversion
+  staging area. Duplicate entries, traversal paths and links are rejected rather than overwritten.
+- Secondary encryption (`0x90`, AES-128-CFB8) is detected but **not decrypted or encrypted**. Its key is not in the
+  archive and no offline derivation is implemented. Mixed, damaged and unsupported archives are refused without
+  writing output.
 
 ### Verification
 
@@ -20,6 +32,9 @@ writes the chunk metadata and blending versions those clients expect.
   versions 4, 6 and 8, and blending versions 10, 11 and 12 respectively. All 1,830 columns in each output passed the
   dictionary hash and blending checks in `:engine:metadataCheck`.
 - `:engine:smokeTest`, `:engine:reverseSmoke`, `:engine:poseSmoke`, and the SDK unit tests passed.
+- The Chinese archive JVM suite covers round trips, wrong keys, traversal, mixed archives, automatic derivation, the
+  default-key-first fallback, extracted-directory transforms and refusal of `0x90`; `:library:testDebugUnitTest`
+  passed after the final automatic-key change.
 
 ## 1.0.4
 

@@ -27,6 +27,7 @@ public final class ConversionRequest {
     private final Uri outputUri;
     private final String targetFormatId;
     private final boolean convertEntities;
+    private final boolean chineseOutput;
     private final boolean leanMode;
     private final boolean overwriteExisting;
     private final boolean deleteSourceArchiveAfterSuccess;
@@ -40,6 +41,7 @@ public final class ConversionRequest {
         this.outputUri = builder.outputUri;
         this.targetFormatId = builder.targetFormatId;
         this.convertEntities = builder.convertEntities;
+        this.chineseOutput = builder.chineseOutput;
         this.leanMode = builder.leanMode;
         this.overwriteExisting = builder.overwriteExisting;
         this.deleteSourceArchiveAfterSuccess = builder.deleteSourceArchiveAfterSuccess;
@@ -75,6 +77,14 @@ public final class ConversionRequest {
     /** Whether entities are copied on Bedrock targets. Terrain is always converted. */
     public boolean isConvertEntities() {
         return convertEntities;
+    }
+
+    /**
+     * Whether the converted Bedrock world is protected as an ordinary mainland-China archive (header
+     * {@code 0x801D3001}, passive key) before the output archive is packed. Default false.
+     */
+    public boolean isChineseOutput() {
+        return chineseOutput;
     }
 
     /** Whether the engine trades speed for a smaller heap footprint. */
@@ -114,6 +124,7 @@ public final class ConversionRequest {
         private Uri outputUri;
         private String targetFormatId;
         private boolean convertEntities = true;
+        private boolean chineseOutput;
         private boolean leanMode;
         private boolean overwriteExisting;
         private boolean deleteSourceArchiveAfterSuccess;
@@ -157,6 +168,15 @@ public final class ConversionRequest {
         /** Copies entities to Bedrock targets; default true. */
         public Builder convertEntities(boolean entities) {
             this.convertEntities = entities;
+            return this;
+        }
+
+        /**
+         * Protects the converted Bedrock output as an ordinary mainland-China archive. This is only available for
+         * {@code BEDROCK*} targets and only writes the ordinary XOR format, never secondary encryption.
+         */
+        public Builder chineseOutput(boolean chinese) {
+            this.chineseOutput = chinese;
             return this;
         }
 
@@ -210,6 +230,9 @@ public final class ConversionRequest {
             }
             if (targetFormatId == null || targetFormatId.trim().isEmpty()) {
                 throw new IllegalArgumentException("A conversion needs a targetFormatId.");
+            }
+            if (chineseOutput && !targetFormatId.toUpperCase(java.util.Locale.ROOT).startsWith("BEDROCK")) {
+                throw new IllegalArgumentException("Chinese archive protection is available for Bedrock targets only.");
             }
             return new ConversionRequest(this);
         }

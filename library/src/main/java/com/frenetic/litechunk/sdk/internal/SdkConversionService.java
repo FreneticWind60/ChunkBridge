@@ -30,6 +30,7 @@ import com.frenetic.litechunk.api.FormatVersion;
 import com.frenetic.litechunk.api.LevelInfo;
 import com.frenetic.litechunk.api.ProgressListener;
 import com.frenetic.litechunk.sdk.ChunkBridgeException;
+import com.frenetic.litechunk.sdk.ChineseArchive;
 import com.frenetic.litechunk.sdk.ErrorCode;
 import com.frenetic.litechunk.sdk.R;
 
@@ -221,6 +222,21 @@ public final class SdkConversionService extends Service {
 
             File source = materialize(job, workspace);
             File worldRoot = resolveWorld(source, workspace);
+            // Detection must see plaintext too. Only the extracted workspace is touched; the caller's archive is
+            // never modified. Ordinary plaintext worlds pass through this as a no-op.
+            try {
+                ChineseArchive.decryptWorldInPlace(worldRoot);
+            } catch (ChineseArchive.MixedEncryptionException failure) {
+                throw new ChunkBridgeException(ErrorCode.ARCHIVE_PARTIALLY_ENCRYPTED,
+                        "The world mixes plain and encrypted database files; use the file page to choose a key.",
+                        Extractor.describe(failure), failure);
+            } catch (ChineseArchive.UnsupportedEncryptionException failure) {
+                throw new ChunkBridgeException(ErrorCode.ARCHIVE_ENCRYPTION_UNSUPPORTED,
+                        "Resource-centre secondary encryption is not supported.", Extractor.describe(failure), failure);
+            } catch (IOException failure) {
+                throw new ChunkBridgeException(ErrorCode.ARCHIVE_DAMAGED,
+                        "The encrypted world database could not be read.", Extractor.describe(failure), failure);
+            }
 
             if (job.detection) {
                 detection(job, engine, worldRoot);
@@ -237,6 +253,17 @@ public final class SdkConversionService extends Service {
             engine.convert(worldRoot, outputDirectory, job.targetFormatId,
                     new ConversionOptions(job.entities), progressListener(job));
             sendProgress(job, 0.92D, "finish");
+            if (job.chineseOutput) {
+                // Encryption is part of the same job, before the result becomes visible. If it fails, no output
+                // archive is published and the batch reports this item as failed.
+                try {
+                    ChineseArchive.encryptWorldInPlace(outputDirectory);
+                } catch (IOException failure) {
+                    throw new ChunkBridgeException(ErrorCode.OUTPUT_UNWRITABLE,
+                            "The converted world could not be protected for the Chinese edition.",
+                            Extractor.describe(failure), failure);
+                }
+            }
             long bytes = writeOutput(job, outputDirectory);
             deleteSourceDocument(job);
             // Free the slot before the callback runs: "convert, then convert again from onCompleted" is a
@@ -790,6 +817,7 @@ public final class SdkConversionService extends Service {
         String outputUri;
         String targetFormatId;
         boolean entities;
+        boolean chineseOutput;
         boolean lean;
         boolean overwrite;
         boolean deleteSource;
@@ -816,6 +844,7 @@ public final class SdkConversionService extends Service {
             job.outputUri = intent.getStringExtra(Protocol.EXTRA_OUTPUT_URI);
             job.targetFormatId = intent.getStringExtra(Protocol.EXTRA_TARGET_FORMAT);
             job.entities = intent.getBooleanExtra(Protocol.EXTRA_ENTITIES, true);
+            job.chineseOutput = intent.getBooleanExtra(Protocol.EXTRA_CHINESE_OUTPUT, false);
             job.lean = intent.getBooleanExtra(Protocol.EXTRA_LEAN, false);
             job.overwrite = intent.getBooleanExtra(Protocol.EXTRA_OVERWRITE, false);
             job.deleteSource = intent.getBooleanExtra(Protocol.EXTRA_DELETE_SOURCE, false);

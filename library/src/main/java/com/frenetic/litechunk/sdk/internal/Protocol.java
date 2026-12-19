@@ -28,6 +28,7 @@ public final class Protocol {
     public static final String EXTRA_OUTPUT_URI = "com.frenetic.litechunk.sdk.extra.OUTPUT_URI";
     public static final String EXTRA_TARGET_FORMAT = "com.frenetic.litechunk.sdk.extra.TARGET_FORMAT";
     public static final String EXTRA_ENTITIES = "com.frenetic.litechunk.sdk.extra.ENTITIES";
+    public static final String EXTRA_CHINESE_OUTPUT = "com.frenetic.litechunk.sdk.extra.CHINESE_OUTPUT";
     public static final String EXTRA_LEAN = "com.frenetic.litechunk.sdk.extra.LEAN";
     public static final String EXTRA_OVERWRITE = "com.frenetic.litechunk.sdk.extra.OVERWRITE";
     public static final String EXTRA_DELETE_SOURCE = "com.frenetic.litechunk.sdk.extra.DELETE_SOURCE";

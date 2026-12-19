@@ -161,6 +161,7 @@ public final class ChunkBridge {
         }
         intent.putExtra(Protocol.EXTRA_TARGET_FORMAT, request.getTargetFormatId());
         intent.putExtra(Protocol.EXTRA_ENTITIES, request.isConvertEntities());
+        intent.putExtra(Protocol.EXTRA_CHINESE_OUTPUT, request.isChineseOutput());
         intent.putExtra(Protocol.EXTRA_LEAN, request.isLeanMode());
         intent.putExtra(Protocol.EXTRA_OVERWRITE, request.isOverwriteExisting());
         intent.putExtra(Protocol.EXTRA_DELETE_SOURCE, request.isDeleteSourceArchiveAfterSuccess());

@@ -13,6 +13,10 @@ public enum ErrorCode {
     ARCHIVE_UNSUPPORTED,
     /** The archive is corrupt, encrypted, or expands beyond the safety limits. */
     ARCHIVE_DAMAGED,
+    /** The Bedrock database mixes plain and protected files, so automatic decryption is refused. */
+    ARCHIVE_PARTIALLY_ENCRYPTED,
+    /** The archive uses resource-centre secondary encryption (0x90), which this version cannot decrypt. */
+    ARCHIVE_ENCRYPTION_UNSUPPORTED,
     /** No {@code level.dat} / Bedrock {@code db/} was found inside the input. */
     WORLD_NOT_FOUND,
     /** The requested {@code targetFormatId} is not in {@link ChunkBridge#formats()}. */
