@@ -10,7 +10,7 @@ their copyright stays with the original authors.
 `engine/src/main/java/com/hivemc/**`, `engine/src/main/java/org/iq80/**` and
 `library/src/main/assets/chunkbridge/engine-res/**` are derived from
 [Chunker](https://github.com/HiveGamesOSS/Chunker), Copyright (c) 2024 Hive Games, MIT license.
-The trimming and changes made for this SDK are documented in [VERSION.md](VERSION.md); edited files keep
+The trimming and changes made for this SDK are documented in [docs/version.md](docs/version.md); edited files keep
 `ChunkBridge:` comments. Full text: [engine/LICENSE-CHUNKER](engine/LICENSE-CHUNKER).
 
 ### Arcana — Apache-2.0

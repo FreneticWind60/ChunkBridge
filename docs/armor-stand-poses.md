@@ -1,6 +1,6 @@
 # 盔甲架姿势转换：Java ↔ Bedrock
 
-这份文档总结 LiteChunk / ChunkBridge SDK 里盔甲架（`minecraft:armor_stand`）姿势转换的实现方式，供需要做同类转换的项目直接照搬。代码在 `sdk/engine/src/main/java/com/frenetic/litechunk/entities/ArmorStandPoses.java`（约 210 行，无第三方依赖，只依赖 Chunker 的 NBT 类）。
+这份文档总结 ChunkBridge SDK 里盔甲架（`minecraft:armor_stand`）姿势转换的实现方式，供需要做同类转换的项目直接照搬。代码在 `engine/src/main/java/com/frenetic/litechunk/entities/ArmorStandPoses.java`（约 210 行，无第三方依赖，只依赖 Chunker 的 NBT 类）。
 
 ---
 
@@ -244,7 +244,7 @@ JavaEntityStates.apply(javaEntity, actor, identifier, version, source, target);
 
 ### 7.1 单元级（桌面 JVM，不需要游戏）
 
-本项目用 `main()` 程序而不是 JUnit（`sdk/engine/src/test/java/com/frenetic/litechunk/entities/PoseSmoke.java`，约 220 行），`./gradlew :engine:poseSmoke` 跑。断言覆盖：
+本项目用 `main()` 程序而不是 JUnit（`engine/src/test/java/com/frenetic/litechunk/entities/PoseSmoke.java`，约 220 行），`./gradlew :engine:poseSmoke` 跑。断言覆盖：
 
 - 13 个索引的 Java 角度 → `nearest()` 必须回到自身索引（反向验证表没抄错）；
 - `350°`/`359°` 等价于 `-10°`/`-1°`（归一化生效）；
@@ -297,6 +297,6 @@ JavaEntityStates.apply(javaEntity, actor, identifier, version, source, target);
 
 代码位置：
 
-- `sdk/engine/src/main/java/com/frenetic/litechunk/entities/ArmorStandPoses.java`
-- `sdk/engine/src/test/java/com/frenetic/litechunk/entities/PoseSmoke.java`
-- 接入点：`sdk/engine/src/main/java/com/frenetic/litechunk/entities/BedrockActorBuilder.java:193`、`sdk/engine/src/main/java/com/frenetic/litechunk/entities/BedrockToJava.java:117`
+- `engine/src/main/java/com/frenetic/litechunk/entities/ArmorStandPoses.java`
+- `engine/src/test/java/com/frenetic/litechunk/entities/PoseSmoke.java`
+- 接入点：`engine/src/main/java/com/frenetic/litechunk/entities/BedrockActorBuilder.java:193`、`engine/src/main/java/com/frenetic/litechunk/entities/BedrockToJava.java:117`

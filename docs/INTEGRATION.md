@@ -94,9 +94,9 @@ Java; `ChunkBridge.defaultExtension(formatId)` returns the conventional one.
 appear and the conversion budget does not apply. They are synchronous from the caller's point of view: the callback
 fires on the main thread a few milliseconds later.
 
-- The directory must contain `level.dat`. Extract it from a `.zip` / `.mcworld` yourself (LiteChunk uses a single
-  pass `Archive.rewrite`), call the SDK on the temporary directory, then write the archive back. The SDK will not
-  unpack a multi-gigabyte archive for a name edit.
+- The directory must contain `level.dat`. Extract it from a `.zip` / `.mcworld` yourself (for example with a
+  single pass of the bundled `Archive.rewrite`), call the SDK on the temporary directory, then write the archive
+  back. The SDK will not unpack a multi-gigabyte archive for a name edit.
 - `LevelField` values are strings. `kind` (`KIND_TEXT`, `KIND_INT`, `KIND_LONG`, `KIND_BOOL`, `KIND_ENUM`,
   `KIND_READ_ONLY`) tells you which editor to show; `KIND_ENUM` fields must be written as one of `optionIds`.
 - `applyLevel` takes the changed ids only; unknown ids are ignored by the engine. The returned `LevelInfo` is the
@@ -239,7 +239,7 @@ includeBuild(file(chunkbridgeDir)) {
 }
 ```
 
-The host app then depends on the normal coordinates (`com.frenetic.chunkbridge:chunkbridge:1.0.5`); Gradle replaces
+The host app then depends on the normal coordinates (`com.frenetic.chunkbridge:chunkbridge:1.0.4`); Gradle replaces
 them with the included project, so the version string only has to be a version that exists. Working on both
 repositories at once is `-Pchunkbridge.sdk.dir=../ChunkBridge` instead of a submodule checkout.
 

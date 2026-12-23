@@ -30,7 +30,7 @@ dex 里一条 `Ljava/util/List;->of` 都没有）。
 
 ## 怎么防止再犯
 
-`docs/perf-tools/` 之外还有个一次性脚本思路：把 `dexdump -d` 的输出与装好的 API 27 平台库
+可以用一个一次性脚本做核查：把 `dexdump -d` 的输出与装好的 API 27 平台库
 （`sdkmanager "platforms;android-27"`）逐条比对方法引用。当前只剩两条，都是安全的：
 
 - `MethodHandles.Lookup.findVarHandle` —— Guava `AbstractFuture` 里被 try/catch 兜住的快速路径；
